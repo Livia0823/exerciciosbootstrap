@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minha Sacola – Demo</title>
+  <style>
+    /* ====== Design tokens ====== */
+    :root{
+      --bg:#0b1b3a;              /* azul bem escuro do site */
+      --bg-2:#0e234b;            /* variação */
+      --brand:#2f6fff;           /* azul destaque */
+      --brand-2:#5e8bff;
+      --text:#0b1b3a;            /* texto em cards claros */
+      --ink:#0b1024;             /* títulos escuros */
+      --muted:#6b7a99;           /* texto fraco */
+      --white:#ffffff;
+      --surface:#f6f8ff;         /* fundos claros */
+      --border:#e5e9ff;
+      --shadow:0 10px 30px rgba(11,27,58,.25);
+      --radius:22px;
+      --radius-md:16px;
+      --radius-sm:12px;
+      --transition:.35s cubic-bezier(.2,.7,.2,1);
+    }
+
+    /* ====== Base ====== */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+      background: linear-gradient(180deg, var(--bg) 0%, #0f2a5c 100%);
+      color:var(--white);
+    }
+    .container{
+      max-width:1100px;
+      margin:0 auto;
+      padding:24px 16px 80px;
+    }
+
+    /* ====== Header ====== */
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:16px;padding:14px 18px;margin:16px; border:1px solid #0f2a5c; 
+      backdrop-filter:saturate(140%) blur(10px);
+      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      border-radius:20px;
+      box-shadow: var(--shadow);
+    }
+    .logo{font-weight:800;letter-spacing:.4px}
+    .logo span{opacity:.85}
+    .actions{display:flex;gap:10px;align-items:center}
+    .btn{
+      appearance:none;border:0;cursor:pointer; outline: none;
+      padding:12px 16px;border-radius:14px;font-weight:600;
+      background:var(--brand);color:#fff; transition:transform .08s ease, background .2s ease, box-shadow .2s ease;
+      box-shadow:0 6px 18px rgba(47,111,255,.35);
+    }
+    .btn:hover{transform:translateY(-1px); background:var(--brand-2)}
+    .btn.secondary{background:transparent; color:#cdd7ff; border:1px solid rgba(255,255,255,.2); box-shadow:none}
+    .pill{
+      display:inline-flex;gap:8px;align-items:center;background:#eaf0ff;color:var(--text);
+      border:1px solid var(--border); padding:8px 12px;border-radius:999px;font-size:.9rem
+    }
+
+    /* ====== Produtos demo ====== */
+    .grid{display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:18px; margin-top:24px}
+    .card{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow: var(--shadow)}
+    .card .img{height:170px; background:linear-gradient(120deg,#dbe5ff,#eef2ff 55%, #d6e1ff); position:relative}
+    .badge{position:absolute; left:12px; top:12px; background:#0b1b3a; color:#fff; padding:6px 10px; border-radius:12px; font-size:.8rem; letter-spacing:.3px}
+    .card .content{padding:14px 16px 16px}
+    .card h3{margin:2px 0 8px; font-size:1.05rem; color:var(--ink)}
+    .price{display:flex; align-items:baseline; gap:8px}
+    .price .now{font-weight:800; color:#0b1b3a}
+    .price .old{color:#8a96b8; text-decoration:line-through; font-size:.9rem}
+    .card .add{margin-top:12px; width:100%}
+
+    /* ====== Overlay + Cart (slide-over) ====== */
+    .overlay{position:fixed; inset:0; background:rgba(5,10,25,.5); opacity:0; visibility:hidden; transition:var(--transition);}
+    .overlay.active{opacity:1; visibility:visible}
+
+    .cart{position:fixed; top:0; right:0; height:100dvh; width:min(420px, 92%);
+      background:#fff; color:#0b1b3a; box-shadow: -20px 0 60px rgba(0,0,0,.25);
+      transform:translateX(105%); transition:var(--transition); display:flex; flex-direction:column;
+      border-radius: 18px 0 0 18px;
+    }
+    .cart.active{transform:translateX(0)}
+
+    .cart header{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:18px 18px; border-bottom:1px solid #eef0ff}
+    .cart header h2{margin:0; font-size:1.2rem}
+    .cart header .back{display:flex; align-items:center; gap:8px; color:#6573a1; cursor:pointer; font-weight:700; letter-spacing:.3px}
+    .cart header .back svg{width:18px;height:18px}
+
+    .empty{
+      margin: auto; text-align:center; padding: 30px 24px 40px; max-width: 360px;
+    }
+    .empty h3{font-size:1.6rem; margin:0 0 10px}
+    .empty p{color:#6c78a6; line-height:1.6}
+
+    .items{padding:10px 16px 16px; overflow:auto; flex:1; display:none}
+    .items.active{display:block}
+
+    .item{display:grid; grid-template-columns: 70px 1fr auto; gap:12px; align-items:center; padding:12px 8px; border-bottom:1px dashed #e8edff}
+    .thumb{height:70px; border-radius:12px; background:linear-gradient(120deg,#dbe5ff,#eef2ff 55%, #d6e1ff); border:1px solid #e8edff}
+    .item h4{margin:0; font-size:.98rem}
+    .muted{color:#8190c0; font-size:.88rem}
+    .qty{display:inline-flex; align-items:center; border:1px solid #e1e6ff; border-radius:12px; overflow:hidden}
+    .qty button{border:0; background:#f3f6ff; width:32px; height:32px; cursor:pointer; font-weight:800}
+    .qty span{display:inline-block; width:36px; text-align:center}
+    .remove{background:transparent; border:0; cursor:pointer; color:#9aa6d1; font-weight:700}
+
+    .summary{border-top:1px solid #eef0ff; padding:16px 18px; display:grid; gap:8px}
+    .row{display:flex; justify-content:space-between; align-items:center}
+    .total{font-weight:900; font-size:1.1rem}
+    .cta{margin-top:6px; display:grid; gap:10px}
+    .btn.checkout{width:100%; padding:14px 16px; border-radius:14px; background:var(--brand); color:#fff; box-shadow:0 10px 24px rgba(47,111,255,.35); font-weight:800}
+    .note{font-size:.88rem; color:#7382b7; text-align:center}
+
+    /* Accessibility hint for reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .overlay, .cart{transition:none}
+    }
+  </style>
+</head>
+<body>
+ 
+              
+    </nav>
+  <div class="topbar">
+    <div class="logo">Skincare <span>Store</span></div>
+    <div class="actions">
+      <div class="pill">Frete grátis acima de R$199</div>
+      <button class="btn secondary" id="openCart">Minha Sacola</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <h1 style="margin:0 0 8px">Cuide da sua pele com ciência ✨</h1>
+    <p style="opacity:.9; max-width:60ch">Adicione alguns produtos abaixo para ver o carrinho funcionando. O painel desliza pela direita, como no exemplo da imagem.</p>
+
+    <div class="grid" id="products">
+      <!-- Cards de exemplo -->
+      <div class="card" data-id="1" data-name="Sérum Ácido Hialurônico" data-price="79.90">
+        <div class="img">
+          <span class="badge">Novo</span>
+        </div>
+        <div class="content">
+          <h3>Sérum Ácido Hialurônico 30ml</h3>
+          <div class="price"><span class="now">R$ 79,90</span> <span class="old">R$ 99,90</span></div>
+          <button class="btn add">Adicionar à sacola</button>
+        </div>
+      </div>
+
+      <div class="card" data-id="2" data-name="Gel de Limpeza Suave" data-price="59.90">
+        <div class="img"></div>
+        <div class="content">
+          <h3>Gel de Limpeza Suave 200ml</h3>
+          <div class="price"><span class="now">R$ 59,90</span></div>
+          <button class="btn add">Adicionar à sacola</button>
+        </div>
+      </div>
+
+      <div class="card" data-id="3" data-name="Protetor Solar FPS 50" data-price="89.90">
+        <div class="img"></div>
+        <div class="content">
+          <h3>Protetor Solar FPS 50 50g</h3>
+          <div class="price"><span class="now">R$ 89,90</span></div>
+          <button class="btn add">Adicionar à sacola</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay e Cart -->
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+  <aside class="cart" id="cart" aria-hidden="true" role="dialog" aria-labelledby="cartTitle">
+    <header>
+      <div class="back" id="closeCart" aria-label="Fechar sacola" role="button" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        Recolher
+      </div>
+      <h2 id="cartTitle">Minha Sacola</h2>
+      <div style="width:80px"></div>
+    </header>
+
+    <!-- Estado vazio -->
+    <div class="empty" id="emptyState">
+      <h3>Sua sacola está vazia =(</h3>
+      <p>Volte e explore para adicionar produtos ao seu carrinho de compras.</p>
+    </div>
+
+    <!-- Lista de itens -->
+    <div class="items" id="items"></div>
+
+    <!-- Resumo -->
+    <div class="summary" id="summary" style="display:none">
+      <div class="row">
+        <span>Subtotal</span>
+        <strong id="subtotal">R$ 0,00</strong>
+      </div>
+      <div class="row" style="color:#7382b7">
+        <span>Frete</span>
+        <span id="shipping">Calculado na próxima etapa</span>
+      </div>
+      <div class="row total">
+        <span>Total</span>
+        <span id="total">R$ 0,00</span>
+      </div>
+      <div class="cta">
+        <button class="btn checkout">Finalizar compra</button>
+        <div class="note">Compras acima de <strong>R$199</strong> têm <strong>frete grátis</strong> 🛍️</div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // ====== Helpers ======
+    const currency = (v) => v.toLocaleString('pt-BR',{style:'currency', currency:'BRL'});
+
+    // Estado simples guardado em memória (poderia ser localStorage)
+    const state = { items: [] };
+
+    const els = {
+      openCart: document.getElementById('openCart'),
+      closeCart: document.getElementById('closeCart'),
+      overlay: document.getElementById('overlay'),
+      cart: document.getElementById('cart'),
+      empty: document.getElementById('emptyState'),
+      items: document.getElementById('items'),
+      summary: document.getElementById('summary'),
+      subtotal: document.getElementById('subtotal'),
+      total: document.getElementById('total'),
+    };
+
+    // ====== Abrir / Fechar ======
+    function openCart(){
+      els.overlay.classList.add('active');
+      els.cart.classList.add('active');
+      els.overlay.setAttribute('aria-hidden','false');
+      els.cart.setAttribute('aria-hidden','false');
+    }
+    function closeCart(){
+      els.overlay.classList.remove('active');
+      els.cart.classList.remove('active');
+      els.overlay.setAttribute('aria-hidden','true');
+      els.cart.setAttribute('aria-hidden','true');
+    }
+
+    els.openCart.addEventListener('click', openCart);
+    els.closeCart.addEventListener('click', closeCart);
+    els.overlay.addEventListener('click', closeCart);
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeCart(); });
+
+    // ====== Render ======
+    function render(){
+      const hasItems = state.items.length > 0;
+      els.empty.style.display = hasItems ? 'none' : 'block';
+      els.items.classList.toggle('active', hasItems);
+      els.summary.style.display = hasItems ? 'block' : 'none';
+
+      if(!hasItems){
+        els.items.innerHTML = '';
+        els.subtotal.textContent = currency(0);
+        els.total.textContent = currency(0);
+        return;
+      }
+
+      els.items.innerHTML = state.items.map((it, idx)=>{
+        return `
+          <div class="item">
+            <div class="thumb" aria-hidden="true"></div>
+            <div>
+              <h4>${it.name}</h4>
+              <div class="muted">${currency(it.price)}</div>
+              <div style="margin-top:8px; display:flex; gap:8px; align-items:center">
+                <div class="qty" data-idx="${idx}">
+                  <button class="dec" aria-label="Diminuir">−</button>
+                  <span>${it.qty}</span>
+                  <button class="inc" aria-label="Aumentar">+</button>
+                </div>
+                <button class="remove" data-idx="${idx}">Remover</button>
+              </div>
+            </div>
+            <div style="font-weight:800">${currency(it.price * it.qty)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const subtotal = state.items.reduce((sum, it)=> sum + it.price*it.qty, 0);
+      els.subtotal.textContent = currency(subtotal);
+      els.total.textContent = currency(subtotal); // sem frete no demo
+
+      // Delegação de eventos para quantidade e remover
+      els.items.querySelectorAll('.qty .inc').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const idx = +e.currentTarget.closest('.qty').dataset.idx;
+          state.items[idx].qty++;
+          render();
+        })
+      });
+      els.items.querySelectorAll('.qty .dec').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const idx = +e.currentTarget.closest('.qty').dataset.idx;
+          state.items[idx].qty = Math.max(1, state.items[idx].qty-1);
+          render();
+        })
+      });
+      els.items.querySelectorAll('.remove').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const idx = +e.currentTarget.dataset.idx;
+          state.items.splice(idx,1);
+          render();
+        })
+      });
+    }
+
+    // ====== Adicionar produto ======
+    document.querySelectorAll('.card .add').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        const card = e.currentTarget.closest('.card');
+        const id = card.dataset.id;
+        const name = card.dataset.name;
+        const price = parseFloat(card.dataset.price);
+        const found = state.items.find(it=>it.id===id);
+        if(found){ found.qty++; }
+        else { state.items.push({id, name, price, qty:1}); }
+        render();
+        openCart();
+      })
+    });
+
+    // Render inicial (vazio)
+    render();
+  </script>
+</body>
+</html>
